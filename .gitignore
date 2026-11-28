@@ -1,1 +1,6 @@
 /assets
+/outputs
+/icons/新/
+/icons/旧/
+.DS_Store
+__pycache__/

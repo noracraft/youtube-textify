@@ -1,5 +1,12 @@
 // content.js
 (() => {
+  const api = globalThis.browser ?? globalThis.chrome;
+  const REVISION = 1;
+  // Static injection and recovery can race on a newly opened video page.
+  if (globalThis.__ytTextifyExtractor?.revision === REVISION) return;
+  if (globalThis.__ytTextifyExtractor?.listener) {
+    api.runtime.onMessage.removeListener(globalThis.__ytTextifyExtractor.listener);
+  }
   const CONFIG = {
     preferredLangs: ["ja", "en"],
     copyToClipboard: true,
@@ -7,7 +14,6 @@
     consoleChunkSize: 20000,
   };
   const TAG = "[YT-TX]";
-  const api = globalThis.browser ?? globalThis.chrome;
   const log = (...a) => console.log(TAG, ...a);
   const warn = (...a) => console.warn(TAG, ...a);
 
@@ -204,7 +210,11 @@
           }
         }
       }
-      // 2) UIパネル fallback
+    } catch (e) {
+      warn("API extraction failed; trying transcript panel", e);
+    }
+    try {
+      // 2) APIの失敗理由にかかわらず、UIパネルからの取得を試す
       await openTranscriptPanelIfPossible();
       const panel = readFromTranscriptPanel();
       if (panel) return { ok: true, source: "UI Panel", text: panel };
@@ -216,10 +226,12 @@
   }
 
   // ポップアップからの実行リクエストを受ける
-  api.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  const listener = (msg, _sender, sendResponse) => {
     if (msg?.type === "YT_TX_EXTRACT") {
       extractTranscript().then(sendResponse);
       return true; // async response
     }
-  });
+  };
+  globalThis.__ytTextifyExtractor = { revision: REVISION, listener };
+  api.runtime.onMessage.addListener(listener);
 })();

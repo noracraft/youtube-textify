@@ -1,65 +1,76 @@
 const api = globalThis.browser ?? globalThis.chrome;
-
-const DEFAULT_TEMPLATE = `以下に示すテキストは、YouTube動画の字幕を抽出したものです。
-句読点や改行が未整形で読みづらい状態のため、次のルールに準じた整形を行ってください。
-
-▼整形ルール
-
-1. 文の切れ目に「。」「、」などの句読点を補ってください。
-2. 話のまとまりごとに、3〜4文程度の段落に分けてください。
-3. 元の話し方の雰囲気はできるだけ残してください。
-4. 明らかな誤変換や誤字があれば、文脈から自然な表現に修正してください。
-5. 内容に変更は加えず、あくまで「読みやすく整形」することを優先してください。要約は極力行わないでください。
-
-▼出力フォーマット
-
-・整形済みの本文だけを出力してください。
-・箇条書きや解説は不要です。
-
-▼整形対象テキスト
-
-{{text}}`;
-
-const $ = (s) => document.querySelector(s);
+const { defaults, getProvider, providers } = globalThis.YTTextify;
+const $ = (selector) => document.querySelector(selector);
+const form = $("#settings-form");
+const fields = $("#settings-fields");
 const ta = $("#promptTemplate");
+const autoSend = $("#autoSend");
 const statusEl = $("#status");
 const saveBtn = $("#save");
-const resetBtn = $("#reset");
-
-// sync があれば sync、なければ local を使う（Firefox/Chrome両対応）
-const storage = api.storage?.sync ?? api.storage?.local;
-
-const get = (defaults) => new Promise((resolve) => storage.get(defaults, (v) => resolve(v)));
-
-const set = (obj) =>
-  new Promise((resolve, reject) =>
-    storage.set(obj, () => {
-      const err = api.runtime?.lastError;
-      if (err) reject(new Error(err.message));
-      else resolve(true);
-    })
-  );
-
-async function load() {
-  const { promptTemplate } = await get({ promptTemplate: DEFAULT_TEMPLATE });
-  ta.value = promptTemplate || DEFAULT_TEMPLATE;
-}
-
-function flash(msg) {
-  statusEl.textContent = msg;
-  setTimeout(() => (statusEl.textContent = ""), 1200);
-}
-
-saveBtn.addEventListener("click", async () => {
-  const v = ta.value || "";
-  await set({ promptTemplate: v });
-  flash("保存しました");
+const storage = api.storage.sync ?? api.storage.local;
+const call = (method, ...args) => {
+  if (globalThis.browser) return storage[method](...args);
+  return new Promise((resolve, reject) => storage[method](...args, (value) => {
+    const error = api.runtime.lastError;
+    if (error) reject(new Error(error.message));
+    else resolve(value);
+  }));
+};
+let saved;
+const values = () => ({
+  provider: document.querySelector('input[name="provider"]:checked').value,
+  autoSend: autoSend.checked,
+  promptTemplate: ta.value,
 });
-
-resetBtn.addEventListener("click", async () => {
-  ta.value = DEFAULT_TEMPLATE;
-  await set({ promptTemplate: DEFAULT_TEMPLATE });
-  flash("デフォルトに戻しました");
+const setStatus = (message, state = "") => {
+  statusEl.textContent = message;
+  statusEl.dataset.state = state;
+};
+function refresh() {
+  const current = values();
+  $("#provider-description").textContent = getProvider(current.provider).description;
+  $("#character-count").textContent = `${Array.from(ta.value).length.toLocaleString("ja-JP")}文字`;
+  ta.setCustomValidity(ta.value.includes("{{text}}") ? "" : "字幕を差し込む {{text}} を含めてください。");
+  const dirty = JSON.stringify(current) !== JSON.stringify(saved);
+  saveBtn.disabled = !dirty;
+  setStatus(dirty ? "保存していない変更があります" : "設定は保存されています");
+}
+form.addEventListener("input", refresh);
+form.addEventListener("change", refresh);
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!form.reportValidity()) return;
+  const current = values();
+  if (!Object.hasOwn(providers, current.provider)) return setStatus("AIサービスを選択してください", "error");
+  fields.disabled = true;
+  saveBtn.disabled = true;
+  setStatus("保存しています…");
+  try {
+    await call("set", current);
+    saved = current;
+    setStatus("設定を保存しました", "saved");
+  } catch (e) {
+    saveBtn.disabled = false;
+    setStatus(`保存できませんでした: ${e.message}`, "error");
+  } finally {
+    fields.disabled = false;
+  }
 });
-
-load();
+$("#reset").addEventListener("click", () => {
+  ta.value = defaults.promptTemplate;
+  refresh();
+});
+(async () => {
+  try {
+    const settings = await call("get", defaults);
+    const provider = Object.hasOwn(providers, settings.provider) ? settings.provider : defaults.provider;
+    document.querySelector(`input[name="provider"][value="${provider}"]`).checked = true;
+    autoSend.checked = settings.autoSend === true;
+    ta.value = typeof settings.promptTemplate === "string" && settings.promptTemplate ? settings.promptTemplate : defaults.promptTemplate;
+    saved = values();
+    fields.disabled = false;
+    refresh();
+  } catch (e) {
+    setStatus(`設定を読み込めませんでした: ${e.message}。ページを再読み込みしてください。`, "error");
+  }
+})();
