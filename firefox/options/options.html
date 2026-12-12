@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>設定 - YouTube字幕抽出くん with AI整形</title>
+    <link rel="icon" href="../icons/textify-ai512.png" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <div class="brand"><img src="../icons/textify-ai512.png" alt="" width="40" height="40" /><h1>YouTube字幕抽出くん with AI整形</h1></div>
+        <p class="lead">整形に使うAIサービスと整形に使うプロンプトを設定できます。</p>
+      </header>
+
+      <form id="settings-form">
+        <fieldset id="settings-fields" disabled class="settings-fields">
+          <section class="card" aria-labelledby="provider-heading">
+            <div class="section-heading"><span class="section-icon" aria-hidden="true">↗</span><div><h2 id="provider-heading">整形に使うAIサービス</h2></div></div>
+            <fieldset class="provider-group">
+              <legend class="sr-only">AIサービスを選択</legend>
+              <label class="provider-card"><input type="radio" name="provider" value="chatgpt" checked /><strong>ChatGPT</strong><span class="provider-sub">OpenAI</span><span class="selection-dot" aria-hidden="true"></span></label>
+              <label class="provider-card"><input type="radio" name="provider" value="gemini" /><strong>Gemini</strong><span class="provider-sub">Google</span><span class="selection-dot" aria-hidden="true"></span></label>
+              <label class="provider-card"><input type="radio" name="provider" value="claude" /><strong>Claude</strong><span class="provider-sub">Anthropic</span><span class="selection-dot" aria-hidden="true"></span></label>
+            </fieldset>
+            <p id="provider-description" class="service-note" aria-live="polite"></p>
+            <div class="setting-row"><div><label for="autoSend" class="setting-label">プロンプトを自動送信する <span class="beta-badge">Beta</span></label><p id="auto-send-note" class="beta-note">自動入力・自動送信は、ご利用の環境や各AIサービスのアップデートによって動作しない場合があります。その場合は手動で貼り付け・送信してください。</p></div><label class="switch"><input id="autoSend" type="checkbox" aria-describedby="auto-send-note" aria-label="プロンプトを自動送信する" /><span aria-hidden="true"></span></label></div>
+          </section>
+
+          <section class="card" aria-labelledby="prompt-heading">
+            <div class="section-heading"><span class="section-icon" aria-hidden="true">Aa</span><div><h2 id="prompt-heading">整形プロンプト</h2><p>句読点や段落の分け方など、AIへの指示を編集できます。</p></div></div>
+            <div class="editor-label"><span id="character-count" class="muted"></span></div>
+            <textarea aria-labelledby="prompt-heading" id="promptTemplate" spellcheck="false" required aria-describedby="template-hint" placeholder="整形のルールと {{text}} を入力してください"></textarea>
+            <div class="editor-footer"><p id="template-hint" class="muted"><code>{{text}}</code> の位置に字幕本文が入ります。すべてのAIで同じプロンプトを使います。</p><button id="reset" type="button" class="text-button">初期値に戻す</button></div>
+          </section>
+        </fieldset>
+        <div class="save-bar"><span id="status" role="status" aria-live="polite">設定を読み込んでいます…</span><button id="save" type="submit" class="primary" disabled>変更を保存</button></div>
+      </form>
+      <footer class="page-footer"><p>各サービスへのログインが必要な場合があります。APIキーは使用しません。</p></footer>
+    </main>
+    <script src="../ai-config.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

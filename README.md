@@ -8,6 +8,15 @@
 
 ChromeとFirefoxに対応しています。現在のバージョンは1.1.1です。
 
+## ソースの構成
+
+- [firefox/](firefox/) — Firefox版1.1.1のソース・テスト・ビルド手順
+- [chrome/](chrome/) — Chrome版1.1.1のソース・テスト・ビルド手順
+- assets/ — アイコンと掲載用画像
+- docs/ — 共通プライバシーポリシーと既存の掲載情報
+
+ブラウザー別のmanifest.jsonをそのまま使えます。配布用ZIP・XPIは[Releases](https://github.com/noracraft/youtube-textify/releases)に保存しています。Firefox用XPIは未署名です。
+
 ## 主な機能
 
 ### YouTube字幕をワンクリックで抽出
@@ -93,18 +102,27 @@ ChatGPTでは一時チャットを開きます。GeminiとClaudeでは通常の�
 
 ## 開発・検証
 
-テストにはNode.js 18以降を使用します。外部パッケージのインストールは不要です。
+テストにはNode.js 18以降、ビルドにはPython 3.9以降を使用します。外部パッケージのインストールは不要です。
+
+Firefox版:
 
 ```sh
+cd firefox
 node --test tests/reliability.test.cjs
+python3 build_xpi.py
 ```
 
-このリポジトリの`manifest.json`は、ChromeとFirefoxの設定を含む共通の開発用です。ストア提出用にパッケージ化する際は、次のように対象ブラウザー用の設定へ変換します。
+Chrome版（リポジトリのルートから実行）:
 
-- Chrome: `background.service_worker`を使い、`background.scripts`、`browser_specific_settings`、`action.default_area`を除きます。
-- Firefox: `background.scripts`を使い、`background.service_worker`と`minimum_chrome_version`を除きます。
+```sh
+cd chrome
+node --test tests/reliability.test.cjs
+python3 build_chrome.py
+```
 
-自動テストはブラウザーAPIを模した検証です。各AIサービスの実画面での動作を保証するものではありません。
+ブラウザーに読み込むフォルダーは、それぞれfirefox/・chrome/です。実行環境に応じたmanifest.jsonを収録しているため、手作業での変換は不要です。詳細は[Firefox版のビルド手順](firefox/BUILD.md)と[Chrome版のビルド手順](chrome/BUILD.md)を参照してください。
+
+Firefox版68件・Chrome版70件の自動テストを収録しています。ブラウザーAPIを模した検証であり、ログイン済みAIサービスへ実送信する通しテストは未実施です。
 
 ## 免責事項
 

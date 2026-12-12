@@ -1,6 +1,17 @@
-/assets
-/outputs
-/icons/新/
-/icons/旧/
+# Build outputs and local files
+outputs/
+releases/
+.tmp/
+node_modules/
+*.zip
+*.xpi
 .DS_Store
 __pycache__/
+*.pyc
+
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
